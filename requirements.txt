@@ -1,5 +1,6 @@
-﻿streamlit
+streamlit
 youtube-transcript-api
 trafilatura
 groq
 requests
+yt-dlp
