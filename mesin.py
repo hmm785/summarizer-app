@@ -11,12 +11,11 @@ client = Groq(
     timeout=15.0
 )
 
-
 def ambil_id_youtube(url):
     parsed_url = urlparse(url)
     if parsed_url.hostname in ("youtu.be", "www.youtu.be"):
         return parsed_url.path[1:]
-    if parsed_url.hostname in ("youtube.com", "://youtube.com", "://youtube.com"):
+    if parsed_url.hostname in ("youtube.com", "www.youtube.com", "m.youtube.com"):
         if parsed_url.path == "/watch":
             daftar_v = parse_qs(parsed_url.query).get("v")
             return next(iter(daftar_v)) if daftar_v else None
@@ -25,22 +24,59 @@ def ambil_id_youtube(url):
             return bagian_path.pop(2) if len(bagian_path) > 2 else None
     return None
 
-def ambil_teks_youtube(video_id):
-    sesi = requests.Session()
-    sesi.headers.update({
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-        "Accept-Language": "id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7"
-    })
-    for percobaan in range(1, 4):
+def ambil_via_piped(video_id):
+    """Jalur cadangan mengambil transkrip via server Piped jika IP Cloud diblokir YouTube."""
+    server_piped = [
+        "https://kavin.rocks",
+        "https://adminforge.de",
+        "https://projectsegfau.lt"
+    ]
+    for host in server_piped:
         try:
-            ytt_api = YouTubeTranscriptApi(http_client=sesi)
-            hasil = ytt_api.fetch(video_id, languages=["id", "en"])
-            return " ".join([baris.text for baris in hasil])
-        except Exception as e:
-            if percobaan < 3:
-                time.sleep(1.5)
-            else:
-                raise e
+            res = requests.get(f"{host}/streams/{video_id}", timeout=8)
+            if res.status_code == 200:
+                data = res.json()
+                subtitles = data.get("subtitles", [])
+                # Prioritaskan bahasa Indonesia lalu Inggris
+                sub_pilih = None
+                for kode in ["id", "en"]:
+                    for s in subtitles:
+                        if s.get("code", "").startswith(kode):
+                            sub_pilih = s.get("url")
+                            break
+                    if sub_pilih:
+                        break
+                if not sub_pilih and subtitles:
+                    sub_pilih = next(iter(subtitles)).get("url")
+                
+                if sub_pilih:
+                    vtt_text = requests.get(sub_pilih, timeout=8).text
+                    # Bersihkan timestamp VTT menjadi teks bersih
+                    baris_bersih = [
+                        b.strip() for b in vtt_text.splitlines()
+                        if b.strip() and "-->" not in b and not b.strip().isdigit() and not b.startswith("WEBVTT")
+                    ]
+                    if baris_bersih:
+                        return " ".join(baris_bersih)
+        except Exception:
+            continue
+    return None
+
+def ambil_teks_youtube(video_id):
+    # Jalur 1: Coba langsung via youtube-transcript-api
+    try:
+        ytt_api = YouTubeTranscriptApi()
+        hasil = ytt_api.fetch(video_id, languages=["id", "en"])
+        return " ".join([baris.text for baris in hasil])
+    except Exception:
+        # Jalur 2: Jika IP server cloud diblokir YouTube, gunakan jalur cadangan Piped
+        teks_cadangan = ambil_via_piped(video_id)
+        if teks_cadangan:
+            return teks_cadangan
+        raise ValueError(
+            "YouTube memblokir IP server cloud untuk video ini. "
+            "Solusi cepat: salin transkrip dari deskripsi YouTube lalu paste di kotak teks manual di bawah kolom link!"
+        )
 
 def ambil_teks_artikel(url):
     halaman_html = trafilatura.fetch_url(url)
