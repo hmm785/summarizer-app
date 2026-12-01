@@ -147,40 +147,41 @@ section[data-testid="stSidebar"] {
     color: rgba(255, 214, 0, 0.75); font-weight: 700; z-index: 1; pointer-events: none;
 }
 
-/* Siluet Raksasa Galactus & Mata Biru Menyala Ala Gambar Referensi */
-.galactus-backdrop {
-    position: fixed;
-    bottom: -2vh;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 680px;
-    max-width: 95vw;
-    height: 75vh;
-    pointer-events: none;
-    z-index: 0;
-    opacity: 0.55;
-    display: flex;
-    justify-content: center;
-    align-items: flex-end;
-}
-
-.galactus-eyes-glow {
-    animation: mataGalactus 4s ease-in-out infinite alternate;
-}
-
-@keyframes mataGalactus {
-    0% { opacity: 0.75; filter: drop-shadow(0 0 12px #38bdf8); }
-    100% { opacity: 1; filter: drop-shadow(0 0 28px #7dd3fc); }
-}
-
-/* Kabut Asap Hangat di Bagian Bawah (Sesuai Nuansa Bawah Gambar Galactus) */
-.cosmic-mist {
+/* Latar Belakang Raksasa Kosmik (Posisi Kiri-Tengah Menatap Kanan Bawah Seperti Foto) */
+.cosmic-giant-bg {
     position: fixed;
     bottom: 0;
-    left: 0;
-    width: 100vw;
-    height: 28vh;
-    background: linear-gradient(to top, rgba(180, 70, 20, 0.22) 0%, rgba(255, 214, 0, 0.08) 45%, transparent 100%);
+    left: -2vw;
+    width: 105vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.78;
+}
+
+.purple-energy-pulse {
+    animation: denyutUngu 3.5s ease-in-out infinite alternate;
+}
+
+@keyframes denyutUngu {
+    0% { opacity: 0.75; filter: drop-shadow(0 0 8px #d946ef); }
+    100% { opacity: 1; filter: drop-shadow(0 0 22px #f0abfc); }
+}
+
+/* Lengkungan Planet di Pojok Kanan Bawah (Sesuai Posisi Bumi di Foto) */
+.corner-planet {
+    position: fixed;
+    bottom: -35vh;
+    right: -18vw;
+    width: 65vw;
+    height: 55vh;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 15%, #1e3a8a 0%, #090d16 45%, #040406 80%);
+    border-top: 3px solid #7dd3fc;
+    box-shadow: 
+        0 -10px 45px rgba(56, 189, 248, 0.45),
+        inset 0 15px 40px rgba(125, 211, 252, 0.35);
+    transform: rotate(-18deg);
     pointer-events: none;
     z-index: 0;
 }
