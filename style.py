@@ -163,3 +163,5 @@ def pasang_tema():
     <div class="moon-horizon"></div>
     <div class="hud-footer">SYSTEM // GALACTIC SUMMARIZER</div>
     """, unsafe_allow_html=True)
+        header[data-testid="stHeader"] { background: transparent !important; }
+        [data-testid="stAppViewContainer"] { background: transparent !important; }
