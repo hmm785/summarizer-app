@@ -23,35 +23,35 @@ def ambil_teks_youtube(video_id):
     if not supadata_key:
         raise ValueError("SUPADATA_API_KEY belum dipasang di menu Secrets Streamlit Cloud!")
 
+    # Endpoint resmi Supadata 2026: /v1/transcript dengan parameter url
     res = requests.get(
-        "https://supadata.ai",
-        params={"videoId": video_id, "text": "true"},
+        "https://api.supadata.ai/v1/transcript",
+        params={"url": f"https://www.youtube.com/watch?v={video_id}", "text": "true"},
         headers={"x-api-key": supadata_key},
-        timeout=20
+        timeout=25
     )
 
     if res.status_code in (401, 403):
-        raise ValueError("SUPADATA_API_KEY salah atau belum valid. Cek kembali kunci dari supadata.ai di menu Secrets!")
+        raise ValueError("SUPADATA_API_KEY salah atau belum aktif. Cek kembali di menu Secrets!")
     if res.status_code == 202:
-        raise ValueError("Server sedang mengekstrak transkrip video ini. Tunggu 5 detik lalu klik Ringkas Sekarang lagi!")
+        raise ValueError("Transkrip sedang dibuat oleh server Supadata. Tunggu 5 detik lalu klik Ringkas Sekarang lagi!")
     if res.status_code != 200:
-        raise ValueError(f"Gagal mengambil transkrip dari server (Kode: {res.status_code}).")
+        raise ValueError(f"Server Supadata merespons kode {res.status_code}: {res.text[:150]}")
 
-    # Pastikan respons berupa JSON asli, bukan halaman HTML
     try:
         data = res.json()
     except Exception:
-        raise ValueError("Respons server bukan transkrip yang valid (berupa HTML). Coba lagi beberapa detik.")
+        raise ValueError("Respons server bukan JSON yang valid. Coba ulangi beberapa detik.")
 
     konten = data.get("content")
-    if isinstance(konten, str) and len(konten.strip()) > 30:
+    if isinstance(konten, str) and len(konten.strip()) > 20:
         return konten.strip()
     elif isinstance(konten, list):
         teks_gabung = " ".join([item.get("text", "") for item in konten if isinstance(item, dict)])
-        if len(teks_gabung.strip()) > 30:
+        if len(teks_gabung.strip()) > 20:
             return teks_gabung.strip()
 
-    raise ValueError("Video YouTube ini tidak memiliki subtitle/transkrip yang tersedia.")
+    raise ValueError("Video YouTube ini tidak memiliki transkrip yang tersedia.")
 
 
 def ambil_teks_artikel(url):
