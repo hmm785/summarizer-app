@@ -39,6 +39,7 @@ def ambil_teks_youtube(video_id):
             if data.get("content"):
                 return data["content"]
 
+
     # Jalur 2: Cadangan langsung (untuk pemakaian di laptop lokal)
     try:
         ytt_api = YouTubeTranscriptApi()
