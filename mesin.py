@@ -5,16 +5,11 @@ from youtube_transcript_api import YouTubeTranscriptApi
 import trafilatura
 from groq import Groq
 
-client = Groq(
-    api_key=os.environ.get("GROQ_API_KEY", ""),
-    timeout=15.0
-)
-
 def ambil_id_youtube(url):
     parsed_url = urlparse(url)
     if parsed_url.hostname in ("youtu.be", "www.youtu.be"):
         return parsed_url.path[1:]
-    if parsed_url.hostname in ("youtube.com", "www.youtube.com", "m.youtube.com"):
+    if parsed_url.hostname in ("youtube.com", "://youtube.com", "://youtube.com"):
         if parsed_url.path == "/watch":
             daftar_v = parse_qs(parsed_url.query).get("v")
             return next(iter(daftar_v)) if daftar_v else None
@@ -24,29 +19,40 @@ def ambil_id_youtube(url):
     return None
 
 def ambil_teks_youtube(video_id):
-    # Jalur 1: Lewat Supadata API (Tembus blokir IP Cloud!)
-    supadata_key = os.environ.get("SUPADATA_API_KEY", "")
+    supadata_key = os.environ.get("SUPADATA_API_KEY", "").strip()
     if supadata_key:
-        endpoint = "https://supadata.ai"
-        res = requests.get(
-            endpoint,
-            params={"videoId": video_id, "text": "true"},
-            headers={"x-api-key": supadata_key},
-            timeout=15
-        )
-        if res.status_code == 200:
-            data = res.json()
-            if data.get("content"):
-                return data["content"]
+        try:
+            res = requests.get(
+                "https://supadata.ai",
+                params={"url": f"https://://youtube.com/watch?v={video_id}", "text": "true"},
+                headers={"x-api-key": supadata_key},
+                timeout=20
+            )
+            if res.status_code == 200 and res.text.strip():
+                try:
+                    data = res.json()
+                    if isinstance(data, dict) and data.get("content"):
+                        return str(data["content"])
+                except Exception:
+                    return res.text.strip()
+            elif res.status_code in (401, 403):
+                raise ValueError("SUPADATA_API_KEY tidak valid atau kuota habis. Cek kembali di menu Secrets!")
+            elif res.status_code == 202:
+                raise ValueError("Server sedang menyiapkan transkrip video ini. Tunggu 5 detik lalu klik Ringkas Sekarang lagi!")
+        except ValueError as ve:
+            raise ve
+        except Exception:
+            pass
 
-    # Jalur 2: Cadangan langsung (untuk pemakaian di laptop lokal)
+    # Jalur cadangan jika dijalankan di laptop lokal
     try:
         ytt_api = YouTubeTranscriptApi()
         hasil = ytt_api.fetch(video_id, languages=["id", "en"])
         return " ".join([baris.text for baris in hasil])
     except Exception:
         raise ValueError(
-            "Server cloud diblokir YouTube. Pastikan SUPADATA_API_KEY asli sudah dipasang di menu Secrets Streamlit Cloud!"
+            "Transkrip tidak bisa diambil otomatis (video tanpa subtitle atau SUPADATA_API_KEY belum terbaca). "
+            "Silakan paste transkrip/teks di kotak manual di bawah kolom link!"
         )
 
 def ambil_teks_artikel(url):
@@ -59,6 +65,11 @@ def ambil_teks_artikel(url):
     return teks_bersih
 
 def buat_ringkasan(teks, jenis_sumber, bahasa, format_ringkasan):
+    groq_key = os.environ.get("GROQ_API_KEY", "").strip()
+    if not groq_key:
+        raise ValueError("GROQ_API_KEY belum terbaca di menu Secrets Streamlit Cloud!")
+
+    client = Groq(api_key=groq_key, timeout=20.0)
     teks_aman = teks[:15000]
     prompt = f"""
     Buatkan ringkasan dari {jenis_sumber} berikut dalam bahasa: {bahasa}.
