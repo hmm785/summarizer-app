@@ -27,8 +27,10 @@ def ambil_teks_youtube(video_id):
     # Jalur 1: Lewat Supadata API (Tembus blokir IP Cloud!)
     supadata_key = os.environ.get("SUPADATA_API_KEY", "")
     if supadata_key:
+        endpoint = "https://supadata.ai"
         res = requests.get(
-            f"https://supadata.ai{video_id}&text=true",
+            endpoint,
+            params={"videoId": video_id, "text": "true"},
             headers={"x-api-key": supadata_key},
             timeout=15
         )
