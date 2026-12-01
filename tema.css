@@ -146,3 +146,41 @@ section[data-testid="stSidebar"] {
     position: fixed; bottom: 12px; right: 24px; font-size: 0.72rem; letter-spacing: 2px;
     color: rgba(255, 214, 0, 0.75); font-weight: 700; z-index: 1; pointer-events: none;
 }
+
+/* Siluet Raksasa Galactus & Mata Biru Menyala Ala Gambar Referensi */
+.galactus-backdrop {
+    position: fixed;
+    bottom: -2vh;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 680px;
+    max-width: 95vw;
+    height: 75vh;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.55;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+}
+
+.galactus-eyes-glow {
+    animation: mataGalactus 4s ease-in-out infinite alternate;
+}
+
+@keyframes mataGalactus {
+    0% { opacity: 0.75; filter: drop-shadow(0 0 12px #38bdf8); }
+    100% { opacity: 1; filter: drop-shadow(0 0 28px #7dd3fc); }
+}
+
+/* Kabut Asap Hangat di Bagian Bawah (Sesuai Nuansa Bawah Gambar Galactus) */
+.cosmic-mist {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100vw;
+    height: 28vh;
+    background: linear-gradient(to top, rgba(180, 70, 20, 0.22) 0%, rgba(255, 214, 0, 0.08) 45%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+}
