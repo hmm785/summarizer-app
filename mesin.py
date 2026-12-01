@@ -20,40 +20,39 @@ def ambil_id_youtube(url):
 
 def ambil_teks_youtube(video_id):
     supadata_key = os.environ.get("SUPADATA_API_KEY", "").strip()
-    if supadata_key:
-        try:
-            res = requests.get(
-                "https://supadata.ai",
-                params={"url": f"https://://youtube.com/watch?v={video_id}", "text": "true"},
-                headers={"x-api-key": supadata_key},
-                timeout=20
-            )
-            if res.status_code == 200 and res.text.strip():
-                try:
-                    data = res.json()
-                    if isinstance(data, dict) and data.get("content"):
-                        return str(data["content"])
-                except Exception:
-                    return res.text.strip()
-            elif res.status_code in (401, 403):
-                raise ValueError("SUPADATA_API_KEY tidak valid atau kuota habis. Cek kembali di menu Secrets!")
-            elif res.status_code == 202:
-                raise ValueError("Server sedang menyiapkan transkrip video ini. Tunggu 5 detik lalu klik Ringkas Sekarang lagi!")
-        except ValueError as ve:
-            raise ve
-        except Exception:
-            pass
+    if not supadata_key:
+        raise ValueError("SUPADATA_API_KEY belum dipasang di menu Secrets Streamlit Cloud!")
 
-    # Jalur cadangan jika dijalankan di laptop lokal
+    res = requests.get(
+        "https://supadata.ai",
+        params={"videoId": video_id, "text": "true"},
+        headers={"x-api-key": supadata_key},
+        timeout=20
+    )
+
+    if res.status_code in (401, 403):
+        raise ValueError("SUPADATA_API_KEY salah atau belum valid. Cek kembali kunci dari supadata.ai di menu Secrets!")
+    if res.status_code == 202:
+        raise ValueError("Server sedang mengekstrak transkrip video ini. Tunggu 5 detik lalu klik Ringkas Sekarang lagi!")
+    if res.status_code != 200:
+        raise ValueError(f"Gagal mengambil transkrip dari server (Kode: {res.status_code}).")
+
+    # Pastikan respons berupa JSON asli, bukan halaman HTML
     try:
-        ytt_api = YouTubeTranscriptApi()
-        hasil = ytt_api.fetch(video_id, languages=["id", "en"])
-        return " ".join([baris.text for baris in hasil])
+        data = res.json()
     except Exception:
-        raise ValueError(
-            "Transkrip tidak bisa diambil otomatis (video tanpa subtitle atau SUPADATA_API_KEY belum terbaca). "
-            "Silakan paste transkrip/teks di kotak manual di bawah kolom link!"
-        )
+        raise ValueError("Respons server bukan transkrip yang valid (berupa HTML). Coba lagi beberapa detik.")
+
+    konten = data.get("content")
+    if isinstance(konten, str) and len(konten.strip()) > 30:
+        return konten.strip()
+    elif isinstance(konten, list):
+        teks_gabung = " ".join([item.get("text", "") for item in konten if isinstance(item, dict)])
+        if len(teks_gabung.strip()) > 30:
+            return teks_gabung.strip()
+
+    raise ValueError("Video YouTube ini tidak memiliki subtitle/transkrip yang tersedia.")
+
 
 def ambil_teks_artikel(url):
     halaman_html = trafilatura.fetch_url(url)
